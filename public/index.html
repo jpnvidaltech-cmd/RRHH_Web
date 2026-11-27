@@ -2737,9 +2737,21 @@
       }
 
       const myRole = currentUserProfile?.role || 'usuario';
-      if (myRole !== 'admin' && myRole !== 'superadmin' && myRole !== 'manager') {
+      if (myRole !== 'admin' && myRole !== 'superadmin' && myRole !== 'manager' && myRole !== 'demo') {
         showAlert('error', 'Tu rol no tiene permisos para cargar currículums.');
         return;
+      }
+
+      if (myRole === 'demo') {
+        const count = currentUserProfile?.demo_uploads_count || 0;
+        const maxCount = currentUserProfile?.max_demo_uploads || 3;
+        if (count >= maxCount) {
+          showDemoLimitModal({
+            title: '¡Límite de Cargas Demo Alcanzado!',
+            message: `Has alcanzado el límite de ${maxCount} cargas de prueba de currículums asignadas a tu cuenta de demostración.`
+          });
+          return;
+        }
       }
 
       const validExtensions = ['pdf', 'jpg', 'jpeg', 'png'];
