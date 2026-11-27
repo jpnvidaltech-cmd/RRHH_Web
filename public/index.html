@@ -2953,7 +2953,7 @@
       {
         targetId: 'searchQuickPills',
         view: 'search',
-        title: '2. Búsquedas de Ejemplo en 1 Clic',
+        title: '2. Búsquedas Modelo en 1 Clic',
         text: '¿No sabés qué buscar? Hacé clic en cualquiera de estos ejemplos modelo para cargar un prompt al instante y ver el motor de IA en funcionamiento.',
         placement: 'bottom'
       },
@@ -2961,13 +2961,13 @@
         targetId: 'btnSearch',
         view: 'search',
         title: '3. Calificación en Tiempo Real',
-        text: 'Presioná "Buscar con IA" (o Ctrl + Enter). El agente semántico evaluará y comparará todos los CVs indexados contra tu búsqueda en pocos segundos.',
+        text: 'Presioná "Buscar con IA" (o Ctrl + Enter). El agente semántico evaluará y comparará todos los CVs indexados contra tu requerimiento en pocos segundos.',
         placement: 'bottom'
       },
       {
         targetId: 'recentSearchesSection',
         view: 'search',
-        title: '4. Historial de Búsquedas',
+        title: '4. Historial Persistente',
         text: 'Tus últimas 3 consultas quedan guardadas aquí. Si cambiás de ventana o volvés al día siguiente, recuperás los resultados instantáneamente en 0 ms.',
         placement: 'right'
       },
@@ -2988,7 +2988,7 @@
       {
         targetId: 'filterSearchText',
         view: 'talent',
-        title: '7. Búsqueda y Filtros en Vivo',
+        title: '7. Filtrado Instantáneo',
         text: 'Filtrá tu base en tiempo real por tecnologías (React, Python, Scrum), nombre o perfil laboral, con resultados inmediatos mientras escribís.',
         placement: 'bottom'
       },
@@ -2996,14 +2996,49 @@
         targetId: 'filterRecursoSelect',
         view: 'talent',
         title: '8. Pipeline de Candidatos',
-        text: 'Clasificá a los postulantes como Disponibles, En Proceso, Contratados o Descartados. La IA respetará estos estados al evaluar futuras búsquedas.',
+        text: 'Clasificá a los postulantes según su estado: 🟢 Disponibles, 🟡 En Proceso, 🔵 Contratados o 🔴 Descartados. La IA respetará estos estados al evaluar futuras búsquedas.',
         placement: 'bottom'
       },
       {
-        targetId: 'tourButtonWrapper',
+        targetId: 'navBtnTeam',
+        view: 'talent',
+        title: '9. Centro de Seguridad & Equipo',
+        text: 'En esta sección se configuran los accesos de tus colaboradores y las opciones de seguridad de tu cuenta.',
+        placement: 'right'
+      },
+      {
+        targetId: 'btnOpenAddUser',
+        view: 'team',
+        title: '10. Gestión del Equipo y Contraseñas',
+        text: 'Los administradores pueden incorporar nuevos seleccionadores con roles jerárquicos (Manager, Usuario, Admin) y blanquear o resetear sus contraseñas en 1 clic ante cualquier olvido.',
+        placement: 'bottom'
+      },
+      {
+        targetId: 'changeNewPassword',
+        view: 'team',
+        title: '11. Tu Seguridad Personal',
+        text: 'Cada integrante puede actualizar su propia contraseña con validación de robustez en tiempo real (mayúsculas, números y símbolos). También disponés de un atajo rápido en tu perfil superior.',
+        placement: 'bottom'
+      },
+      {
+        targetId: 'btnOpenQrModal',
         view: 'search',
-        title: '9. ¡Todo Listo para Comenzar!',
-        text: 'Al finalizar una búsqueda podés imprimir reportes formales en PDF con fecha y hora. Podés volver a abrir este recorrido cuando quieras desde el botón "? Guía Rápida".',
+        title: '12. QR & Enlace para Postulantes',
+        text: 'Generá y compartí el enlace público o el código QR de tu organización en LinkedIn, WhatsApp o portales de empleo para que los postulantes carguen sus CVs directamente en tu base.',
+        placement: 'bottom'
+      },
+      {
+        targetId: 'themeSegmentedControl',
+        view: 'search',
+        title: '13. Modo Claro u Oscuro',
+        text: 'Adaptá la interfaz según tu preferencia visual y de iluminación con un solo clic entre modo diurno y nocturno.',
+        placement: 'bottom'
+      },
+      {
+        targetId: 'btnSignOut',
+        view: 'search',
+        title: '14. Cierre Seguro y Ayuda Continua',
+        text: 'Cerrá tu sesión de forma segura para proteger tus datos. Podés volver a iniciar este recorrido interactivo cuando lo necesites pulsando el botón "? Guía Rápida".',
         placement: 'bottom'
       }
     ];
@@ -3062,6 +3097,22 @@
       window.removeEventListener('resize', updateTourPosition);
       window.removeEventListener('scroll', updateTourPosition, true);
       window.removeEventListener('keydown', handleTourKey);
+
+      // Restaurar visibilidad de botones según el rol
+      if (currentUserProfile) {
+        applyUserRole(currentUserProfile.role);
+        const btnOpenQrModal = document.getElementById('btnOpenQrModal');
+        if (btnOpenQrModal) {
+          const canShareQr = (currentUserProfile.role === 'superadmin' || currentUserProfile.role === 'admin' || currentUserProfile.role === 'manager');
+          btnOpenQrModal.style.display = canShareQr ? 'flex' : 'none';
+        }
+      }
+
+      // Regresar a la vista de Búsqueda IA para dejar la pantalla lista
+      if (activeView !== 'search') {
+        switchView('search');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function nextTourStep() {
@@ -3097,7 +3148,7 @@
         switchView(step.view);
       }
 
-      // 2. Si el paso enfoca últimas búsquedas, asegurar que sea visible
+      // 2. Manejo de visibilidad condicional según el elemento enfocado
       if (step.targetId === 'recentSearchesSection') {
         const sec = document.getElementById('recentSearchesSection');
         if (sec && sec.classList.contains('hidden')) {
@@ -3105,17 +3156,39 @@
         }
       }
 
-      // 3. Dar tiempo para el repaint / scroll
+      if (step.targetId === 'btnOpenQrModal') {
+        const qrBtn = document.getElementById('btnOpenQrModal');
+        if (qrBtn) qrBtn.style.display = 'flex';
+      }
+
+      if (step.targetId === 'btnOpenAddUser') {
+        const addBtn = document.getElementById('btnOpenAddUser');
+        if (addBtn) addBtn.style.display = 'flex';
+      }
+
+      // 3. Dar tiempo para el repaint y cambio de vista
       setTimeout(() => {
-        const targetEl = document.getElementById(step.targetId);
+        let targetEl = document.getElementById(step.targetId);
+
+        // Fallbacks si un elemento específico no está visible o no tiene layout
+        if (!targetEl || targetEl.offsetParent === null) {
+          if (step.targetId === 'btnOpenAddUser') {
+            targetEl = document.getElementById('teamUsersContainer') || document.getElementById('viewTeam');
+          } else if (step.targetId === 'changeNewPassword') {
+            targetEl = document.getElementById('teamProfileAvatar') || document.getElementById('viewTeam');
+          } else if (step.targetId === 'btnOpenQrModal') {
+            targetEl = document.getElementById('qrButtonWrapper') || document.getElementById('themeSegmentedControl');
+          }
+        }
+
         if (!targetEl) return;
 
         targetEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         setTimeout(() => {
           updateTourCardContent(index, step);
-          updateTourPosition();
-        }, 150);
-      }, 100);
+          updateTourPosition(targetEl);
+        }, 180);
+      }, 120);
     }
 
     function updateTourCardContent(index, step) {
@@ -3141,12 +3214,12 @@
       }
     }
 
-    function updateTourPosition() {
+    function updateTourPosition(explicitTarget) {
       if (!isTourActive) return;
       const step = TOUR_STEPS[currentTourStep];
       if (!step) return;
 
-      const targetEl = document.getElementById(step.targetId);
+      const targetEl = explicitTarget || document.getElementById(step.targetId);
       const spotlight = document.getElementById('tourSpotlight');
       const card = document.getElementById('tourCard');
       if (!targetEl || !spotlight || !card) return;
