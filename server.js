@@ -66,7 +66,7 @@ async function ensureMtProfile(user) {
   try {
     const { data: profile, error } = await supabaseAdmin
       .from('mt_profiles')
-      .select('tenant_id, role, mt_tenants(id, name, slug)')
+      .select('tenant_id, role, demo_uploads_count, mt_tenants(id, name, slug)')
       .eq('id', user.id)
       .single();
 
@@ -111,9 +111,10 @@ async function ensureMtProfile(user) {
           id: user.id,
           tenant_id: defaultTenant.id,
           email: user.email,
-          role: userRole
+          role: userRole,
+          demo_uploads_count: 0
         })
-        .select('tenant_id, role, mt_tenants(id, name, slug)')
+        .select('tenant_id, role, demo_uploads_count, mt_tenants(id, name, slug)')
         .single();
 
       if (!insertErr && newProfile) {
@@ -148,10 +149,12 @@ async function requireAuth(req, res, next) {
     if (profile) {
       req.user.tenant_id = profile.tenant_id;
       req.user.role = profile.role || 'usuario';
+      req.user.demo_uploads_count = profile.demo_uploads_count || 0;
       req.user.tenant = profile.mt_tenants;
     } else {
       req.user.tenant_id = null;
       req.user.role = 'usuario';
+      req.user.demo_uploads_count = 0;
       req.user.tenant = null;
     }
 
@@ -175,6 +178,22 @@ async function requireManagerOrAdmin(req, res, next) {
     return next();
   }
   return res.status(403).json({ error: 'Acceso restringido. Se requiere rol de manager o administrador para cargar CVs.' });
+}
+
+// Middleware para permitir carga de CVs a Manager, Admin, Superadmin y rol Demo (con cuota limitada)
+async function requireCanUploadCV(req, res, next) {
+  if (req.user && (req.user.role === 'manager' || req.user.role === 'admin' || req.user.role === 'superadmin' || req.user.role === 'demo')) {
+    return next();
+  }
+  return res.status(403).json({ error: 'Acceso restringido. Se requiere rol de manager, administrador o demo para cargar CVs.' });
+}
+
+// Middleware para permitir visualización de usuarios de equipo a Manager, Admin, Superadmin y rol Demo
+async function requireCanViewUsers(req, res, next) {
+  if (req.user && (req.user.role === 'manager' || req.user.role === 'admin' || req.user.role === 'superadmin' || req.user.role === 'demo')) {
+    return next();
+  }
+  return res.status(403).json({ error: 'Acceso restringido. Se requiere rol autorizado para consultar colaboradores.' });
 }
 
 // Middleware para verificar rol de Superadmin
@@ -403,13 +422,17 @@ app.post('/api/auth/login', loginLimiter, async (req, res) => {
     const role = profile?.role || 'usuario';
     const tenantId = profile?.tenant_id || null;
     const tenant = profile?.mt_tenants || null;
+    const demoUploadsCount = profile?.demo_uploads_count || 0;
+    const maxDemoUploads = 3;
 
     res.json({
       session: data.session,
       user: data.user,
       role,
       tenantId,
-      tenant
+      tenant,
+      demo_uploads_count: demoUploadsCount,
+      max_demo_uploads: maxDemoUploads
     });
   } catch (err) {
     console.error("Error en login:", err);
@@ -419,14 +442,61 @@ app.post('/api/auth/login', loginLimiter, async (req, res) => {
 
 app.get('/api/auth/profile', requireAuth, async (req, res) => {
   try {
+    let demoUploadsCount = req.user.demo_uploads_count || 0;
+    const maxDemoUploads = 3;
+
+    // Si el usuario es demo, consultar el conteo en tiempo real desde la BD
+    if (req.user.role === 'demo') {
+      const { data: prof } = await supabaseAdmin
+        .from('mt_profiles')
+        .select('demo_uploads_count')
+        .eq('id', req.user.id)
+        .single();
+      if (prof && typeof prof.demo_uploads_count === 'number') {
+        demoUploadsCount = prof.demo_uploads_count;
+        req.user.demo_uploads_count = demoUploadsCount;
+      }
+    }
+
     res.json({
       user: req.user,
       role: req.user.role,
       tenantId: req.user.tenant_id,
-      tenant: req.user.tenant
+      tenant: req.user.tenant,
+      demo_uploads_count: demoUploadsCount,
+      max_demo_uploads: maxDemoUploads
     });
   } catch (err) {
     res.status(500).json({ error: 'Error al obtener perfil.' });
+  }
+});
+
+// Endpoint para consultar el estado de la cuota de demostración
+app.get('/api/agent/demo-quota', requireAuth, async (req, res) => {
+  try {
+    const isDemo = req.user.role === 'demo';
+    const maxDemoUploads = 3;
+    let demoUploadsCount = 0;
+
+    if (isDemo) {
+      const { data: prof } = await supabaseAdmin
+        .from('mt_profiles')
+        .select('demo_uploads_count')
+        .eq('id', req.user.id)
+        .single();
+      demoUploadsCount = prof?.demo_uploads_count || 0;
+    }
+
+    const remaining = Math.max(0, maxDemoUploads - demoUploadsCount);
+    res.json({
+      isDemo,
+      demo_uploads_count: demoUploadsCount,
+      max_demo_uploads: maxDemoUploads,
+      remaining_uploads: remaining,
+      limitReached: isDemo && demoUploadsCount >= maxDemoUploads
+    });
+  } catch (err) {
+    res.status(500).json({ error: 'Error al consultar cuota demo.' });
   }
 });
 
@@ -783,7 +853,7 @@ app.post('/api/cvs', requireAuth, requireManagerOrAdmin, async (req, res) => {
 // ─── ENDPOINTS PROXY SEGUROS HACIA AGENTES Y WEBHOOKS N8N ────────────────────
 
 // 1. Carga de Currículums con IA desde el panel de RRHH
-app.post('/api/agent/upload-cv', requireAuth, requireManagerOrAdmin, uploadPublic.single('file'), async (req, res) => {
+app.post('/api/agent/upload-cv', requireAuth, requireCanUploadCV, uploadPublic.single('file'), async (req, res) => {
   if (!req.file) {
     return res.status(400).json({ error: 'No se recibió ningún archivo de currículum.' });
   }
@@ -797,6 +867,27 @@ app.post('/api/agent/upload-cv', requireAuth, requireManagerOrAdmin, uploadPubli
   const activeTenantId = resolveActiveTenantId(req);
   if (!activeTenantId) {
     return res.status(400).json({ error: 'El usuario no tiene una organización activa asignada.' });
+  }
+
+  // Control estricto de cuota para cuentas con rol 'demo'
+  const MAX_DEMO_UPLOADS = 3;
+  if (req.user.role === 'demo') {
+    const { data: userProf } = await supabaseAdmin
+      .from('mt_profiles')
+      .select('demo_uploads_count')
+      .eq('id', req.user.id)
+      .single();
+
+    const currentCount = userProf?.demo_uploads_count || 0;
+    if (currentCount >= MAX_DEMO_UPLOADS) {
+      return res.status(403).json({
+        error: `Has alcanzado el límite de ${MAX_DEMO_UPLOADS} cargas de CV permitidas para este perfil de demostración.`,
+        limitReached: true,
+        demo_uploads_count: currentCount,
+        max_demo_uploads: MAX_DEMO_UPLOADS,
+        remaining_uploads: 0
+      });
+    }
   }
 
   try {
@@ -836,6 +927,37 @@ app.post('/api/agent/upload-cv', requireAuth, requireManagerOrAdmin, uploadPubli
     const rawData = await n8nRes.json().catch(() => ({}));
     if (!n8nRes.ok) {
       console.warn(`[POST /api/agent/upload-cv] N8N respondió status ${n8nRes.status}:`, JSON.stringify(rawData));
+    } else if (req.user.role === 'demo') {
+      // Incrementar contador de cargas demo en mt_profiles
+      try {
+        const { data: userProf } = await supabaseAdmin
+          .from('mt_profiles')
+          .select('demo_uploads_count')
+          .eq('id', req.user.id)
+          .single();
+        const nextCount = (userProf?.demo_uploads_count || 0) + 1;
+        await supabaseAdmin
+          .from('mt_profiles')
+          .update({ demo_uploads_count: nextCount })
+          .eq('id', req.user.id);
+
+        req.user.demo_uploads_count = nextCount;
+        console.log(`[Demo Quota] Usuario demo ${req.user.email} completó carga exitosa ${nextCount}/${MAX_DEMO_UPLOADS}`);
+
+        // Asociar trazabilidad del usuario demo en mt_cvs
+        await supabaseAdmin
+          .from('mt_cvs')
+          .update({ uploaded_by_email: req.user.email })
+          .eq('file_hash', fileHash);
+
+        if (typeof rawData === 'object' && rawData !== null && !Array.isArray(rawData)) {
+          rawData.demo_uploads_count = nextCount;
+          rawData.max_demo_uploads = MAX_DEMO_UPLOADS;
+          rawData.remaining_uploads = Math.max(0, MAX_DEMO_UPLOADS - nextCount);
+        }
+      } catch (demoErr) {
+        console.error("[Demo Quota] Error actualizando cuota:", demoErr);
+      }
     }
     return res.status(n8nRes.status).json(rawData);
   } catch (err) {
@@ -931,7 +1053,7 @@ app.post('/api/agent/get-cv', requireAuth, async (req, res) => {
 });
 
 // ─── ENDPOINTS: GESTIÓN DE USUARIOS MULTITENANT ───────────────────────────────
-app.get('/api/users', requireAuth, requireManagerOrAdmin, async (req, res) => {
+app.get('/api/users', requireAuth, requireCanViewUsers, async (req, res) => {
   try {
     const isSuperAdmin = req.user.role === 'superadmin';
     const isAdmin = req.user.role === 'admin';
@@ -947,8 +1069,8 @@ app.get('/api/users', requireAuth, requireManagerOrAdmin, async (req, res) => {
       .order('email', { ascending: true });
 
     // Jerarquía de visualización:
-    if (req.user.role === 'manager') {
-      // Manager ve usuarios y managers de su empresa
+    if (req.user.role === 'manager' || req.user.role === 'demo') {
+      // Manager y Demo ven usuarios y managers de su empresa
       query = query
         .eq('tenant_id', req.user.tenant_id)
         .in('role', ['manager', 'usuario']);

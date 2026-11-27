@@ -284,8 +284,13 @@
       color: #1e40af;
       border: 1px solid #bfdbfe;
     }
+    .role-badge-demo {
+      background-color: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fde68a;
+    }
 
-    /* MODO OSCURO (VIOLETA SUPERADMIN, AMARILLO/DORADO ADMIN, VERDE MANAGER, AZUL/CELESTE USUARIO) */
+    /* MODO OSCURO (VIOLETA SUPERADMIN, AMARILLO/DORADO ADMIN, VERDE MANAGER, AZUL/CELESTE USUARIO, AMBAR/DORADO DEMO) */
     html.dark .role-badge-superadmin {
       background-color: rgba(139, 92, 246, 0.18) !important;
       color: #c084fc !important;
@@ -305,6 +310,11 @@
       background-color: rgba(37, 99, 235, 0.18) !important;
       color: #38bdf8 !important; /* Celeste / azul claro de alta legibilidad según petición */
       border: 1px solid rgba(59, 130, 246, 0.35) !important;
+    }
+    html.dark .role-badge-demo {
+      background-color: rgba(245, 158, 11, 0.2) !important;
+      color: #fbbf24 !important;
+      border: 1px solid rgba(245, 158, 11, 0.45) !important;
     }
 
     body {
@@ -883,6 +893,9 @@
               <span class="px-2.5 py-1 rounded-full bg-surface-container text-[11px] font-bold text-on-surface-variant shrink-0">Límite 25MB</span>
             </div>
 
+            <!-- Banner informativo y de cuota para Modo Demo -->
+            <div id="demoQuotaBanner" class="hidden my-2 px-4 py-3 rounded-xl border transition-all"></div>
+
             <!-- Drop Zone Compacta Horizontal -->
             <div class="group relative my-2 px-space-md py-3 rounded-xl bg-surface-container-low hover:bg-surface-container transition-all cursor-pointer flex flex-col sm:flex-row items-center justify-between gap-space-sm border border-dashed border-outline-variant hover:border-primary" id="uploadZone">
               <input class="absolute inset-0 opacity-0 cursor-pointer z-10" id="cvFileInput" type="file" accept=".pdf,.jpg,.jpeg,.png" multiple>
@@ -1393,6 +1406,62 @@
     </div>
   </div>
 
+  <!-- ── MODAL: LÍMITE DE CARGAS DEMO ALCANZADO (CONVERSIÓN COMERCIAL) ── -->
+  <div class="fixed inset-0 bg-primary/40 backdrop-blur-md z-[115] flex items-center justify-center p-4" id="demoLimitModal" style="display: none;">
+    <div class="bg-surface-container-lowest rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-surface-container flex flex-col gap-5 text-center items-center relative">
+      <button class="absolute top-4 right-4 p-1.5 rounded-full text-outline hover:text-on-surface hover:bg-surface-container transition-colors" onclick="closeDemoLimitModal()" title="Cerrar ventana">
+        <span class="material-symbols-outlined text-[20px]">close</span>
+      </button>
+
+      <div class="w-16 h-16 rounded-2xl flex items-center justify-center shadow-md bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800/60">
+        <span class="material-symbols-outlined text-[36px]">rocket_launch</span>
+      </div>
+
+      <div>
+        <span class="px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 font-bold text-[11px] uppercase tracking-wider">Modo Demostración</span>
+        <h3 class="text-[20px] font-bold text-primary dark:text-white mt-2" id="demoLimitModalTitle">¡Límite de Cargas Demo Alcanzado!</h3>
+        <p class="text-[13px] text-on-surface mt-2 leading-relaxed" id="demoLimitModalMessage">
+          Has completado las <strong>3 cargas de prueba</strong> de currículums asignadas a tu cuenta de demostración.
+        </p>
+      </div>
+
+      <div class="w-full bg-surface-container-low/70 rounded-2xl p-4 text-left border border-surface-container flex flex-col gap-2.5">
+        <div class="text-[12px] font-bold text-primary dark:text-white flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[16px] text-amber-500">workspace_premium</span>
+          <span>Desbloqueá todo el potencial en tu plan empresarial:</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-on-surface-variant">
+          <div class="flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-emerald-500 text-[15px]">check_circle</span>
+            <span>Cargas de CVs ilimitadas</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-emerald-500 text-[15px]">check_circle</span>
+            <span>Base de datos aislada propia</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-emerald-500 text-[15px]">check_circle</span>
+            <span>Usuarios de equipo y roles</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-emerald-500 text-[15px]">check_circle</span>
+            <span>Portal QR público para postulantes</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="w-full flex flex-col sm:flex-row gap-2.5 pt-2">
+        <a href="mailto:contacto@jpvidaldesign.com?subject=Solicitud%20de%20Plan%20Empresarial%20-%20Asistente%20RRHH&body=Hola,%20hemos%20probado%20el%20Asistente%20de%20RRHH%20con%20IA%20y%20nos%20interesa%20activar%20un%20plan%20empresarial%20para%20nuestra%20empresa." class="flex-1 py-3 px-4 rounded-xl bg-primary text-white font-bold text-[13px] hover:bg-primary-container transition-all shadow-md flex items-center justify-center gap-2">
+          <span class="material-symbols-outlined text-[18px]">mail</span>
+          <span>Solicitar Plan Empresarial</span>
+        </a>
+        <button class="py-3 px-4 rounded-xl bg-surface-container text-on-surface font-semibold text-[13px] hover:bg-surface-container-high transition-colors" type="button" onclick="closeDemoLimitModal()">
+          Seguir Explorando
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- ── MODAL DE CÓDIGO QR Y ENLACE DE POSTULACIÓN ── -->
   <div class="fixed inset-0 bg-primary/40 backdrop-blur-md z-[100] flex items-center justify-center p-4" id="qrModal" style="display: none;">
     <div class="bg-surface-container-lowest rounded-3xl max-w-md w-full p-6 shadow-2xl border border-surface-container flex flex-col items-center text-center gap-4 relative">
@@ -1727,6 +1796,8 @@
           roleEl.className = 'role-badge role-badge-admin';
         } else if (roleName === 'MANAGER') {
           roleEl.className = 'role-badge role-badge-manager';
+        } else if (roleName === 'DEMO') {
+          roleEl.className = 'role-badge role-badge-demo';
         } else {
           roleEl.className = 'role-badge role-badge-usuario';
         }
@@ -1943,7 +2014,7 @@
         if (res.ok) {
           const data = await res.json();
           currentTenant = data.tenant || null;
-          handleAuthState(data.user, data.role, data.tenant);
+          handleAuthState(data.user, data.role, data.tenant, data.demo_uploads_count, data.max_demo_uploads);
         } else {
           sessionStorage.removeItem('rrhh_auth_token');
           handleAuthState(null, 'usuario', null);
@@ -1954,9 +2025,13 @@
       }
     }
 
-    function handleAuthState(user, role, tenant) {
+    function handleAuthState(user, role, tenant, demoUploadsCount = 0, maxDemoUploads = 3) {
       currentUser = user;
-      currentUserProfile = { role };
+      currentUserProfile = {
+        role,
+        demo_uploads_count: demoUploadsCount || 0,
+        max_demo_uploads: maxDemoUploads || 3
+      };
       if (tenant) currentTenant = tenant;
 
       const loginOverlay = document.getElementById('loginOverlay');
@@ -1985,6 +2060,8 @@
           roleBadge.className = 'role-badge role-badge-admin';
         } else if (roleUpper === 'MANAGER') {
           roleBadge.className = 'role-badge role-badge-manager';
+        } else if (roleUpper === 'DEMO') {
+          roleBadge.className = 'role-badge role-badge-demo';
         } else {
           roleBadge.className = 'role-badge role-badge-usuario';
         }
@@ -1998,6 +2075,8 @@
             teamRoleBadge.className = 'role-badge role-badge-admin';
           } else if (roleUpper === 'MANAGER') {
             teamRoleBadge.className = 'role-badge role-badge-manager';
+          } else if (roleUpper === 'DEMO') {
+            teamRoleBadge.className = 'role-badge role-badge-demo';
           } else {
             teamRoleBadge.className = 'role-badge role-badge-usuario';
           }
@@ -2085,10 +2164,81 @@
       }
     }
 
+    function updateDemoQuotaUI() {
+      const banner = document.getElementById('demoQuotaBanner');
+      const uploadZone = document.getElementById('uploadZone');
+      const restrictedUploadMessage = document.getElementById('restrictedUploadMessage');
+
+      if (!currentUserProfile || currentUserProfile.role !== 'demo') {
+        if (banner) banner.classList.add('hidden');
+        return;
+      }
+
+      if (!banner) return;
+
+      const count = currentUserProfile.demo_uploads_count || 0;
+      const maxCount = currentUserProfile.max_demo_uploads || 3;
+      const remaining = Math.max(0, maxCount - count);
+
+      if (remaining > 0) {
+        banner.className = 'my-2 px-4 py-3 rounded-xl border bg-amber-50/70 border-amber-200 dark:bg-amber-950/30 dark:border-amber-900/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 transition-all';
+        banner.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[18px]">bolt</span>
+            </div>
+            <div class="flex flex-col">
+              <span class="text-[12px] font-bold text-amber-900 dark:text-amber-200">Modo Demostración Activo</span>
+              <span class="text-[11px] text-amber-800/80 dark:text-amber-300/80">Podés cargar y probar la extracción con IA en hasta 3 currículums propios.</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+            <span class="px-2.5 py-1 rounded-full bg-amber-200/60 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200 text-[11px] font-bold">
+              ${count} de ${maxCount} utilizadas (${remaining} disponible${remaining > 1 ? 's' : ''})
+            </span>
+          </div>
+        `;
+        banner.classList.remove('hidden');
+        if (uploadZone) uploadZone.classList.remove('opacity-50', 'pointer-events-none');
+        if (restrictedUploadMessage) restrictedUploadMessage.classList.add('hidden');
+      } else {
+        banner.className = 'my-2 px-4 py-3 rounded-xl border bg-slate-50 border-slate-200 dark:bg-slate-900/60 dark:border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition-all';
+        banner.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-950 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[18px]">lock</span>
+            </div>
+            <div class="flex flex-col">
+              <span class="text-[12px] font-bold text-on-surface">Límite Demo Alcanzado (3/3 CVs cargados)</span>
+              <span class="text-[11px] text-on-surface-variant">Has completado las 3 cargas de prueba. Las búsquedas semánticas y filtros siguen disponibles.</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+            <button type="button" onclick="showDemoLimitModal()" class="px-3 py-1.5 rounded-lg bg-primary text-white text-[11px] font-bold hover:bg-primary-container transition-all flex items-center gap-1 shadow-xs">
+              <span class="material-symbols-outlined text-[14px]">rocket_launch</span>
+              <span>Activar Plan</span>
+            </button>
+          </div>
+        `;
+        banner.classList.remove('hidden');
+        if (uploadZone) uploadZone.classList.add('opacity-50', 'pointer-events-none');
+        if (restrictedUploadMessage) restrictedUploadMessage.classList.add('hidden');
+      }
+    }
+
     function applyUserRole(role) {
       const restrictedUploadMessage = document.getElementById('restrictedUploadMessage');
       const uploadZone = document.getElementById('uploadZone');
       const btnOpenAddUser = document.getElementById('btnOpenAddUser');
+      const demoBanner = document.getElementById('demoQuotaBanner');
+
+      if (role === 'demo') {
+        if (btnOpenAddUser) btnOpenAddUser.style.display = 'none';
+        updateDemoQuotaUI();
+        return;
+      }
+
+      if (demoBanner) demoBanner.classList.add('hidden');
 
       const isPrivileged = (role === 'admin' || role === 'superadmin' || role === 'manager');
 
@@ -2378,7 +2528,7 @@
           }
           sessionStorage.setItem('rrhh_auth_token', authToken);
           currentTenant = data.tenant || null;
-          handleAuthState(data.user, data.role, data.tenant);
+          handleAuthState(data.user, data.role, data.tenant, data.demo_uploads_count, data.max_demo_uploads);
           showAlert('success', `¡Bienvenido/a, ${data.user.email}!`);
           return;
         }
@@ -2654,6 +2804,27 @@
         if (!res.ok) {
           const msgLower = responseMsg.toLowerCase();
 
+          // Caso Demo: Límite de cuota alcanzado
+          if (res.status === 403 && (data?.limitReached || msgLower.includes('límite') || msgLower.includes('demostración') || msgLower.includes('demo'))) {
+            if (currentUserProfile) {
+              currentUserProfile.demo_uploads_count = data?.demo_uploads_count || 3;
+            }
+            updateDemoQuotaUI();
+            showDemoLimitModal({
+              title: '¡Límite de Cargas Demo Alcanzado!',
+              message: responseMsg || 'Has alcanzado el límite de 3 cargas de prueba de CVs para este usuario de demostración.'
+            });
+            if (uploadSubStatus) uploadSubStatus.textContent = 'Aviso: Límite demo alcanzado';
+            progressBar.style.width = '100%';
+            if (progressPercent) progressPercent.textContent = '100%';
+            setTimeout(() => {
+              progressWrap.classList.add('hidden');
+              progressBar.style.width = '0%';
+              if (progressPercent) progressPercent.textContent = '0%';
+            }, 3000);
+            return;
+          }
+
           // Caso 1: El CV ya se encuentra en la base de datos
           if (msgLower.includes('ya se encuentra en la base') || msgLower.includes('ya se encuentra')) {
             showUploadNoticeModal({
@@ -2698,6 +2869,21 @@
 
         if (uploadSubStatus) uploadSubStatus.textContent = '100% Indexado y Normalizado';
         showAlert('success', `✓ ${file.name} indexado correctamente.`);
+
+        // Actualizar cuota de demostración si corresponde
+        if (currentUserProfile?.role === 'demo') {
+          const newCount = typeof data?.demo_uploads_count === 'number' ? data.demo_uploads_count : ((currentUserProfile.demo_uploads_count || 0) + 1);
+          currentUserProfile.demo_uploads_count = newCount;
+          updateDemoQuotaUI();
+          if (newCount >= (currentUserProfile.max_demo_uploads || 3)) {
+            setTimeout(() => {
+              showDemoLimitModal({
+                title: '¡Felicitaciones! Has completado tus 3 cargas de prueba',
+                message: 'Tu currículum fue extraído y procesado con éxito por el Agente de IA. Has alcanzado el límite de 3 cargas de prueba para este usuario demo.'
+              });
+            }, 1200);
+          }
+        }
 
         // Actualizar contadores y lista de la tabla si está abierta
         await updateCVCount();
@@ -2755,6 +2941,25 @@
       if (progressWrap) progressWrap.classList.add('hidden');
       if (progressBar) progressBar.style.width = '0%';
       if (progressPercent) progressPercent.textContent = '0%';
+    }
+
+    // ─── POPUP / MODAL DE LÍMITE DE CARGAS DEMO (CONVERSIÓN COMERCIAL) ────────
+    function showDemoLimitModal(info = {}) {
+      const modal = document.getElementById('demoLimitModal');
+      const titleEl = document.getElementById('demoLimitModalTitle');
+      const msgEl = document.getElementById('demoLimitModalMessage');
+
+      if (!modal) return;
+
+      if (info.title && titleEl) titleEl.textContent = info.title;
+      if (info.message && msgEl) msgEl.textContent = info.message;
+
+      modal.style.display = 'flex';
+    }
+
+    function closeDemoLimitModal() {
+      const modal = document.getElementById('demoLimitModal');
+      if (modal) modal.style.display = 'none';
     }
 
     // ─── BÚSQUEDA SEMÁNTICA CON IA (VISTA 1) ──────────────────────────────────
@@ -2982,7 +3187,7 @@
         targetId: 'uploadZone',
         view: 'talent',
         title: '6. Ingesta Inteligente de CVs',
-        text: 'Arrastrá aquí currículums en PDF o imagen (JPG/PNG). Nuestro motor OCR extrae los textos y la IA vectoriza automáticamente su experiencia y datos de contacto.',
+        text: 'Arrastrá aquí currículums en PDF o imagen (JPG/PNG). Nuestro motor OCR extrae los textos y la IA vectoriza automáticamente su experiencia y datos de contacto. ¡En modo Demo disponés de 3 cargas reales de prueba!',
         placement: 'bottom'
       },
       {
@@ -4672,6 +4877,8 @@
         return `<span class="role-badge role-badge-admin">ADMIN</span>`;
       } else if (r === 'MANAGER') {
         return `<span class="role-badge role-badge-manager">MANAGER</span>`;
+      } else if (r === 'DEMO') {
+        return `<span class="role-badge role-badge-demo">DEMO</span>`;
       } else {
         return `<span class="role-badge role-badge-usuario">USUARIO</span>`;
       }

@@ -17,7 +17,8 @@ CREATE TABLE IF NOT EXISTS public.mt_profiles (
   id UUID PRIMARY KEY REFERENCES auth.users ON DELETE CASCADE,
   tenant_id UUID REFERENCES public.mt_tenants(id) ON DELETE CASCADE NOT NULL,
   email TEXT NOT NULL,
-  role TEXT DEFAULT 'usuario' CHECK (role IN ('superadmin', 'admin', 'manager', 'usuario')),
+  role TEXT DEFAULT 'usuario' CHECK (role IN ('superadmin', 'admin', 'manager', 'usuario', 'demo')),
+  demo_uploads_count INTEGER DEFAULT 0,
   updated_at TIMESTAMPTZ DEFAULT now()
 );
 
@@ -41,6 +42,7 @@ CREATE TABLE IF NOT EXISTS public.mt_cvs (
   file_hash TEXT NOT NULL,
   web_cv_link TEXT,
   recurso TEXT,
+  uploaded_by_email TEXT,
   CONSTRAINT mt_cvs_tenant_hash_unique UNIQUE (tenant_id, file_hash)
 );
 
