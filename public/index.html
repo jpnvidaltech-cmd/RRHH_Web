@@ -522,6 +522,32 @@
       color: #334155;
       font-style: italic;
     }
+
+    /* Tour & Onboarding Spotlight Component */
+    #tourOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 990;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+    #tourSpotlight {
+      position: absolute;
+      border-radius: 14px;
+      box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.72);
+      transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+      pointer-events: auto;
+      border: 2px solid #38bdf8;
+      outline: 4px solid rgba(56, 189, 248, 0.25);
+    }
+    #tourCard {
+      position: absolute;
+      z-index: 995;
+      pointer-events: auto;
+      transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+      max-width: 380px;
+      width: calc(100vw - 32px);
+    }
   </style>
 </head>
 
@@ -600,8 +626,16 @@
         </div>
       </div>
 
-      <!-- Grupo Derecha: Usuario y Cerrar Sesión -->
+      <!-- Grupo Derecha: Usuario, Guía y Cerrar Sesión -->
       <div class="flex items-center gap-2.5 xl:gap-3 shrink-0 ml-auto">
+        <!-- Botón Tour Interactivo / Guía Rápida -->
+        <div class="flex items-center shrink-0" id="tourButtonWrapper">
+          <button class="flex items-center gap-1.5 bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 dark:hover:bg-sky-900/60 text-sky-800 dark:text-sky-300 px-3.5 py-1.5 rounded-full border border-sky-200 dark:border-sky-800/50 shadow-2xs transition-all cursor-pointer group active:scale-95" id="btnStartTour" onclick="startAppTour(true)" title="Recorrido guiado paso a paso por la plataforma">
+            <span class="material-symbols-outlined text-[16px] text-sky-600 dark:text-sky-400 group-hover:rotate-12 transition-transform">help_outline</span>
+            <span class="text-[12px] font-bold">Guía Rápida</span>
+          </button>
+        </div>
+
         <!-- 5. Tarjeta del Usuario Conectado -->
         <div class="flex items-center gap-2 bg-surface-container-low p-1 pr-2.5 rounded-full border border-surface-container shadow-2xs" id="userProfileInfo" style="display: none;">
           <div class="w-7 h-7 rounded-full bg-slate-900 text-white flex items-center justify-center ring-1 ring-surface-container shrink-0 text-[11px] font-bold" id="userAvatarCircle">
@@ -720,6 +754,23 @@
                 <label class="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider block mb-1" for="searchInput">PROMPT DE PERFIL DESEADO</label>
                 <textarea class="w-full bg-transparent text-[15px] text-on-surface focus:outline-none resize-none leading-relaxed placeholder:text-outline" id="searchInput" rows="3" placeholder="Ej: Busco un desarrollador con sólida experiencia en React, Node.js y bases de datos relacionales, preferentemente con experiencia en arquitectura de microservicios y despliegues cloud..."></textarea>
               </div>
+            </div>
+
+            <!-- Píldoras de Búsqueda Rápida de Ejemplo -->
+            <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-surface-container/60" id="searchQuickPills">
+              <span class="text-[11px] font-bold text-on-surface-variant flex items-center gap-1 uppercase tracking-wider">
+                <span class="material-symbols-outlined text-[15px] text-amber-500">lightbulb</span>
+                Ejemplos en 1 Clic:
+              </span>
+              <button type="button" class="px-2.5 py-1 rounded-lg bg-surface-container hover:bg-primary/10 hover:text-primary dark:hover:bg-sky-950/40 text-[11px] font-medium text-on-surface border border-surface-container-high transition-colors cursor-pointer" onclick="setExampleSearch('Desarrollador Fullstack Senior con experiencia comprobada en React, Node.js y PostgreSQL, con buenas prácticas de arquitectura y trabajo en equipo')">
+                💻 Fullstack (React/Node)
+              </button>
+              <button type="button" class="px-2.5 py-1 rounded-lg bg-surface-container hover:bg-primary/10 hover:text-primary dark:hover:bg-sky-950/40 text-[11px] font-medium text-on-surface border border-surface-container-high transition-colors cursor-pointer" onclick="setExampleSearch('Líder de Ventas y Desarrollo Comercial B2B, orientado a metas, con experiencia en prospección de clientes y liderazgo de equipos comerciales')">
+                📈 Comercial / Ventas B2B
+              </button>
+              <button type="button" class="px-2.5 py-1 rounded-lg bg-surface-container hover:bg-primary/10 hover:text-primary dark:hover:bg-sky-950/40 text-[11px] font-medium text-on-surface border border-surface-container-high transition-colors cursor-pointer" onclick="setExampleSearch('Analista de Recursos Humanos o Selector IT con experiencia en reclutamiento de perfiles tecnológicos, entrevistas por competencias e informes de idoneidad')">
+                👥 Selector/a de RRHH
+              </button>
             </div>
 
             <!-- Botones de Acción del Prompt -->
@@ -1498,6 +1549,94 @@
     </div>
   </div>
 
+  <!-- ── MODAL DE BIENVENIDA / ONBOARDING ── -->
+  <div class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-[110] flex items-center justify-center p-4 hidden" id="welcomeTourModal">
+    <div class="bg-surface-container-lowest rounded-3xl max-w-md w-full p-6 md:p-8 shadow-2xl border border-surface-container flex flex-col items-center text-center gap-5 relative overflow-hidden animate-in fade-in zoom-in duration-200">
+      <div class="w-16 h-16 rounded-2xl bg-primary/10 text-primary flex items-center justify-center border border-primary/20 shadow-xs">
+        <span class="material-symbols-outlined text-[36px] text-primary">auto_awesome</span>
+      </div>
+      <div>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-primary dark:text-sky-400 bg-primary/10 dark:bg-sky-950/60 px-2.5 py-1 rounded-full">Guía de Inicio Rápido</span>
+        <h2 class="text-[24px] font-bold text-primary dark:text-white tracking-tight mt-2">¡Te damos la bienvenida!</h2>
+        <p class="text-[13px] text-on-surface-variant mt-1 leading-relaxed">
+          Explora cómo nuestra Inteligencia Artificial evalúa, califica y clasifica tus candidatos en cuestión de segundos.
+        </p>
+      </div>
+
+      <!-- Puntos Clave de la Plataforma -->
+      <div class="w-full flex flex-col gap-2.5 text-left text-[12px] bg-surface-container-low p-3.5 rounded-2xl border border-surface-container">
+        <div class="flex items-start gap-2.5">
+          <span class="material-symbols-outlined text-primary text-[18px] shrink-0 mt-0.5">psychology</span>
+          <div><strong class="text-on-surface">Búsqueda Semántica con IA:</strong> describe el perfil en lenguaje natural y recibe matches calificados del 1 al 10.</div>
+        </div>
+        <div class="flex items-start gap-2.5">
+          <span class="material-symbols-outlined text-primary text-[18px] shrink-0 mt-0.5">cloud_upload</span>
+          <div><strong class="text-on-surface">Ingesta Inteligente:</strong> arrastra currículums en PDF o imagen con extracción automática.</div>
+        </div>
+        <div class="flex items-start gap-2.5">
+          <span class="material-symbols-outlined text-primary text-[18px] shrink-0 mt-0.5">verified</span>
+          <div><strong class="text-on-surface">Pipeline & Reportes PDF:</strong> gestiona estados de selección y exporta informes ejecutivos con fecha y hora.</div>
+        </div>
+      </div>
+
+      <!-- Botones de Acción -->
+      <div class="w-full flex flex-col gap-2 mt-1">
+        <button class="w-full py-3 px-4 rounded-xl bg-primary text-white font-bold text-[14px] hover:bg-primary-container transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer active:scale-95" onclick="closeWelcomeTourModal(true)">
+          <span class="material-symbols-outlined text-[18px]">explore</span>
+          <span>Iniciar Guía Rápida (1 min)</span>
+        </button>
+        <button class="w-full py-2 px-4 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container text-[12px] font-semibold transition-colors cursor-pointer" onclick="closeWelcomeTourModal(false)">
+          Explorar libremente por mi cuenta
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── OVERLAY DE TOUR INTERACTIVO SPOTLIGHT ── -->
+  <div id="tourOverlay" class="hidden">
+    <!-- Foco / Ventana recortada con sombra masiva -->
+    <div id="tourSpotlight"></div>
+
+    <!-- Tarjeta flotante con instrucciones del paso -->
+    <div id="tourCard" class="bg-surface-container-lowest rounded-2xl p-5 shadow-2xl border border-surface-container flex flex-col gap-3 text-on-surface">
+      <!-- Header de la Tarjeta -->
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[11px] font-bold text-primary dark:text-sky-400 bg-primary/10 dark:bg-sky-950/60 px-2 py-0.5 rounded-full border border-primary/20" id="tourStepBadge">
+          Paso 1 de 9
+        </span>
+        <button type="button" class="w-7 h-7 rounded-lg text-outline hover:text-on-surface hover:bg-surface-container flex items-center justify-center transition-colors cursor-pointer" onclick="closeTour(true)" title="Cerrar guía">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+
+      <!-- Contenido del Paso -->
+      <div>
+        <h4 class="text-[16px] font-bold text-primary dark:text-white leading-tight flex items-center gap-1.5" id="tourStepTitle">
+          Título del Paso
+        </h4>
+        <p class="text-[13px] text-on-surface-variant mt-1.5 leading-relaxed" id="tourStepText">
+          Explicación detallada...
+        </p>
+      </div>
+
+      <!-- Footer: Navegación del Tour -->
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-surface-container mt-1">
+        <button type="button" class="text-[12px] font-semibold text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer" id="tourBtnSkip" onclick="closeTour(true)">
+          Saltar
+        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" class="px-3 py-1.5 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface text-[12px] font-semibold transition-colors cursor-pointer" id="tourBtnPrev" onclick="prevTourStep()">
+            Anterior
+          </button>
+          <button type="button" class="px-4 py-1.5 rounded-xl bg-primary text-white text-[12px] font-bold hover:bg-primary-container shadow-xs transition-colors flex items-center gap-1 cursor-pointer active:scale-95" id="tourBtnNext" onclick="nextTourStep()">
+            <span>Siguiente</span>
+            <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ── LÓGICA JAVASCRIPT DEL CLIENTE ── -->
   <script>
     // ─── CONFIGURACIÓN DINÁMICA DE CLIENTE ──────────────────────────────────
@@ -1928,6 +2067,7 @@
         // Renderizar últimas 3 búsquedas y auto-restaurar si aterriza en búsqueda
         renderRecentSearches();
         autoRestoreLatestSearch();
+        checkOnboardingTour();
       } else {
         if (loginOverlay) loginOverlay.style.display = 'flex';
         if (userProfileInfo) userProfileInfo.style.display = 'none';
@@ -2786,6 +2926,263 @@
       }
 
       window.print();
+    }
+
+    // ─── TOUR INTERACTIVO & ONBOARDING GUIADO ───────────────────────────────
+    function setExampleSearch(text) {
+      if (activeView !== 'search') switchView('search');
+      const input = document.getElementById('searchInput');
+      if (input) {
+        input.value = text;
+        input.focus();
+        showAlert('info', 'Ejemplo cargado. Hacé clic en "Buscar con IA" para evaluarlo.');
+        if (isTourActive && currentTourStep === 1) {
+          setTimeout(() => nextTourStep(), 400);
+        }
+      }
+    }
+
+    const TOUR_STEPS = [
+      {
+        targetId: 'searchPromptConsole',
+        view: 'search',
+        title: '1. Evaluador Semántico con IA',
+        text: 'Describí con tus propias palabras el perfil ideal que buscás (experiencia, tecnologías, soft skills). La IA leerá e interpretará el contenido completo de cada currículum.',
+        placement: 'bottom'
+      },
+      {
+        targetId: 'searchQuickPills',
+        view: 'search',
+        title: '2. Búsquedas de Ejemplo en 1 Clic',
+        text: '¿No sabés qué buscar? Hacé clic en cualquiera de estos ejemplos modelo para cargar un prompt al instante y ver el motor de IA en funcionamiento.',
+        placement: 'bottom'
+      },
+      {
+        targetId: 'btnSearch',
+        view: 'search',
+        title: '3. Calificación en Tiempo Real',
+        text: 'Presioná "Buscar con IA" (o Ctrl + Enter). El agente semántico evaluará y comparará todos los CVs indexados contra tu búsqueda en pocos segundos.',
+        placement: 'bottom'
+      },
+      {
+        targetId: 'recentSearchesSection',
+        view: 'search',
+        title: '4. Historial de Búsquedas',
+        text: 'Tus últimas 3 consultas quedan guardadas aquí. Si cambiás de ventana o volvés al día siguiente, recuperás los resultados instantáneamente en 0 ms.',
+        placement: 'right'
+      },
+      {
+        targetId: 'navBtnTalent',
+        view: 'search',
+        title: '5. Base de Talento & CVs',
+        text: 'Desde aquí accedés al repositorio centralizado de candidatos. Vamos a conocerlo...',
+        placement: 'right'
+      },
+      {
+        targetId: 'uploadZone',
+        view: 'talent',
+        title: '6. Ingesta Inteligente de CVs',
+        text: 'Arrastrá aquí currículums en PDF o imagen (JPG/PNG). Nuestro motor OCR extrae los textos y la IA vectoriza automáticamente su experiencia y datos de contacto.',
+        placement: 'bottom'
+      },
+      {
+        targetId: 'filterSearchText',
+        view: 'talent',
+        title: '7. Búsqueda y Filtros en Vivo',
+        text: 'Filtrá tu base en tiempo real por tecnologías (React, Python, Scrum), nombre o perfil laboral, con resultados inmediatos mientras escribís.',
+        placement: 'bottom'
+      },
+      {
+        targetId: 'filterRecursoSelect',
+        view: 'talent',
+        title: '8. Pipeline de Candidatos',
+        text: 'Clasificá a los postulantes como Disponibles, En Proceso, Contratados o Descartados. La IA respetará estos estados al evaluar futuras búsquedas.',
+        placement: 'bottom'
+      },
+      {
+        targetId: 'tourButtonWrapper',
+        view: 'search',
+        title: '9. ¡Todo Listo para Comenzar!',
+        text: 'Al finalizar una búsqueda podés imprimir reportes formales en PDF con fecha y hora. Podés volver a abrir este recorrido cuando quieras desde el botón "? Guía Rápida".',
+        placement: 'bottom'
+      }
+    ];
+
+    let currentTourStep = 0;
+    let isTourActive = false;
+
+    function checkOnboardingTour() {
+      if (!currentUser) return;
+      const key = `rrhh_onboarding_seen_${currentUser.id}`;
+      if (!localStorage.getItem(key)) {
+        setTimeout(() => {
+          showWelcomeTourModal();
+        }, 600);
+      }
+    }
+
+    function showWelcomeTourModal() {
+      const modal = document.getElementById('welcomeTourModal');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeWelcomeTourModal(startTourNow) {
+      const modal = document.getElementById('welcomeTourModal');
+      if (modal) modal.classList.add('hidden');
+      if (currentUser) {
+        localStorage.setItem(`rrhh_onboarding_seen_${currentUser.id}`, 'true');
+      }
+      if (startTourNow) {
+        setTimeout(() => startAppTour(true), 200);
+      }
+    }
+
+    function startAppTour(forceRestart) {
+      isTourActive = true;
+      currentTourStep = 0;
+      const overlay = document.getElementById('tourOverlay');
+      if (overlay) overlay.classList.remove('hidden');
+      renderTourStep(0);
+
+      window.removeEventListener('resize', updateTourPosition);
+      window.removeEventListener('scroll', updateTourPosition, true);
+      window.removeEventListener('keydown', handleTourKey);
+      window.addEventListener('resize', updateTourPosition);
+      window.addEventListener('scroll', updateTourPosition, true);
+      window.addEventListener('keydown', handleTourKey);
+    }
+
+    function closeTour(markCompleted) {
+      isTourActive = false;
+      const overlay = document.getElementById('tourOverlay');
+      if (overlay) overlay.classList.add('hidden');
+      if (markCompleted && currentUser) {
+        localStorage.setItem(`rrhh_onboarding_seen_${currentUser.id}`, 'true');
+      }
+      window.removeEventListener('resize', updateTourPosition);
+      window.removeEventListener('scroll', updateTourPosition, true);
+      window.removeEventListener('keydown', handleTourKey);
+    }
+
+    function nextTourStep() {
+      if (currentTourStep < TOUR_STEPS.length - 1) {
+        currentTourStep++;
+        renderTourStep(currentTourStep);
+      } else {
+        closeTour(true);
+        showAlert('success', '¡Guía completada! Ya podés explorar Perfiles RRHH.');
+      }
+    }
+
+    function prevTourStep() {
+      if (currentTourStep > 0) {
+        currentTourStep--;
+        renderTourStep(currentTourStep);
+      }
+    }
+
+    function handleTourKey(e) {
+      if (!isTourActive) return;
+      if (e.key === 'Escape') closeTour(true);
+      else if (e.key === 'ArrowRight') nextTourStep();
+      else if (e.key === 'ArrowLeft') prevTourStep();
+    }
+
+    function renderTourStep(index) {
+      const step = TOUR_STEPS[index];
+      if (!step) return;
+
+      // 1. Cambiar de vista automáticamente si el paso pertenece a otra pantalla
+      if (step.view && activeView !== step.view) {
+        switchView(step.view);
+      }
+
+      // 2. Si el paso enfoca últimas búsquedas, asegurar que sea visible
+      if (step.targetId === 'recentSearchesSection') {
+        const sec = document.getElementById('recentSearchesSection');
+        if (sec && sec.classList.contains('hidden')) {
+          sec.classList.remove('hidden');
+        }
+      }
+
+      // 3. Dar tiempo para el repaint / scroll
+      setTimeout(() => {
+        const targetEl = document.getElementById(step.targetId);
+        if (!targetEl) return;
+
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        setTimeout(() => {
+          updateTourCardContent(index, step);
+          updateTourPosition();
+        }, 150);
+      }, 100);
+    }
+
+    function updateTourCardContent(index, step) {
+      const badge = document.getElementById('tourStepBadge');
+      if (badge) badge.textContent = `Paso ${index + 1} de ${TOUR_STEPS.length}`;
+      const title = document.getElementById('tourStepTitle');
+      if (title) title.textContent = step.title;
+      const text = document.getElementById('tourStepText');
+      if (text) text.textContent = step.text;
+
+      const btnPrev = document.getElementById('tourBtnPrev');
+      if (btnPrev) {
+        btnPrev.style.display = (index === 0) ? 'none' : 'inline-block';
+      }
+
+      const btnNext = document.getElementById('tourBtnNext');
+      if (btnNext) {
+        if (index === TOUR_STEPS.length - 1) {
+          btnNext.innerHTML = '<span>Finalizar</span><span class="material-symbols-outlined text-[15px]">check_circle</span>';
+        } else {
+          btnNext.innerHTML = '<span>Siguiente</span><span class="material-symbols-outlined text-[15px]">arrow_forward</span>';
+        }
+      }
+    }
+
+    function updateTourPosition() {
+      if (!isTourActive) return;
+      const step = TOUR_STEPS[currentTourStep];
+      if (!step) return;
+
+      const targetEl = document.getElementById(step.targetId);
+      const spotlight = document.getElementById('tourSpotlight');
+      const card = document.getElementById('tourCard');
+      if (!targetEl || !spotlight || !card) return;
+
+      const rect = targetEl.getBoundingClientRect();
+      const padding = 8;
+
+      // Posicionar Spotlight
+      spotlight.style.top = Math.max(0, rect.top - padding) + 'px';
+      spotlight.style.left = Math.max(0, rect.left - padding) + 'px';
+      spotlight.style.width = (rect.width + padding * 2) + 'px';
+      spotlight.style.height = (rect.height + padding * 2) + 'px';
+
+      // Posicionar Card Tooltip
+      const cardWidth = Math.min(380, window.innerWidth - 32);
+      const cardHeight = card.offsetHeight || 180;
+      let top = 0;
+      let left = 0;
+
+      if (step.placement === 'right' && (rect.right + cardWidth + 24) < window.innerWidth) {
+        left = rect.right + 16;
+        top = Math.max(16, Math.min(window.innerHeight - cardHeight - 16, rect.top));
+      } else {
+        // Placement bottom por defecto, o flip a top si no entra
+        left = Math.max(16, Math.min(window.innerWidth - cardWidth - 16, rect.left + (rect.width / 2) - (cardWidth / 2)));
+        if (rect.bottom + cardHeight + 20 < window.innerHeight) {
+          top = rect.bottom + 16;
+        } else if (rect.top - cardHeight - 20 > 0) {
+          top = rect.top - cardHeight - 16;
+        } else {
+          top = Math.max(16, window.innerHeight - cardHeight - 16);
+        }
+      }
+
+      card.style.top = top + 'px';
+      card.style.left = left + 'px';
     }
 
     // ─── GESTIÓN DE ÚLTIMAS 3 BÚSQUEDAS (PERSISTENCIA Y ACCESO RÁPIDO) ────────
