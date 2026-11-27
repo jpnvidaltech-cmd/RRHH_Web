@@ -2763,10 +2763,16 @@
       const uploadStatus = document.getElementById('uploadStatus');
       const progressPercent = document.getElementById('progressPercent');
       const uploadSubStatus = document.getElementById('uploadSubStatus');
+      const uploadStatusIcon = document.getElementById('uploadStatusIcon');
+
+      if (uploadStatusIcon) {
+        uploadStatusIcon.textContent = 'hourglass_top';
+        uploadStatusIcon.className = 'material-symbols-outlined text-primary text-[18px] shrink-0';
+      }
 
       progressWrap.classList.remove('hidden');
-      progressBar.style.width = '30%';
-      if (progressPercent) progressPercent.textContent = '30%';
+      progressBar.style.width = '25%';
+      if (progressPercent) progressPercent.textContent = '25%';
       if (uploadSubStatus) uploadSubStatus.textContent = 'Iniciando carga…';
       uploadStatus.textContent = file.name;
 
@@ -2795,15 +2801,32 @@
         formData.append('tenant_slug', currentTenant.slug || '');
       }
 
+      let uploadProgressTimer = null;
+      isManualUploadInProgress = true;
+      activeManualUploadHash = fileHash || null;
+
       try {
-        progressBar.style.width = '65%';
-        if (progressPercent) progressPercent.textContent = '65%';
+        let simulatedPct = 45;
+        progressBar.style.width = `${simulatedPct}%`;
+        if (progressPercent) progressPercent.textContent = `${simulatedPct}%`;
         if (uploadSubStatus) uploadSubStatus.textContent = 'Extrayendo entidades con IA…';
+
+        uploadProgressTimer = setInterval(() => {
+          if (simulatedPct < 92) {
+            simulatedPct += Math.floor(Math.random() * 6) + 2;
+            if (simulatedPct > 92) simulatedPct = 92;
+            progressBar.style.width = `${simulatedPct}%`;
+            if (progressPercent) progressPercent.textContent = `${simulatedPct}%`;
+          }
+        }, 650);
 
         const res = await fetchWithAuth('/api/agent/upload-cv', {
           method: 'POST',
           body: formData
         });
+
+        clearInterval(uploadProgressTimer);
+        uploadProgressTimer = null;
 
         // Intentar parsear el JSON independientemente del status code devuelto por N8N
         const rawData = await res.json().catch(() => ({}));
@@ -2811,6 +2834,8 @@
         const responseMsg = String(data?.Response || data?.response || data?.error || data?.message || '').trim();
 
         if (!res.ok) {
+          isManualUploadInProgress = false;
+          activeManualUploadHash = null;
           const msgLower = responseMsg.toLowerCase();
 
           // Caso Demo: Límite de cuota alcanzado
@@ -2876,7 +2901,13 @@
           throw new Error(responseMsg || `Error del servidor (${res.status})`);
         }
 
+        progressBar.style.width = '100%';
+        if (progressPercent) progressPercent.textContent = '100%';
         if (uploadSubStatus) uploadSubStatus.textContent = '100% Indexado y Normalizado';
+        if (uploadStatusIcon) {
+          uploadStatusIcon.textContent = 'check_circle';
+          uploadStatusIcon.className = 'material-symbols-outlined text-emerald-600 dark:text-emerald-400 text-[18px] shrink-0';
+        }
         showAlert('success', `✓ ${file.name} indexado correctamente.`);
 
         // Actualizar cuota de demostración si corresponde
@@ -2900,18 +2931,31 @@
           await loadCVList();
         }
 
+        isManualUploadInProgress = false;
+        activeManualUploadHash = null;
+
         setTimeout(() => {
           progressWrap.classList.add('hidden');
           progressBar.style.width = '0%';
           if (progressPercent) progressPercent.textContent = '0%';
-        }, 6000);
+          if (uploadStatusIcon) {
+            uploadStatusIcon.textContent = 'hourglass_top';
+            uploadStatusIcon.className = 'material-symbols-outlined text-primary text-[18px] shrink-0';
+          }
+        }, 2200);
       } catch (err) {
+        if (uploadProgressTimer) {
+          clearInterval(uploadProgressTimer);
+          uploadProgressTimer = null;
+        }
+        isManualUploadInProgress = false;
+        activeManualUploadHash = null;
         console.error("Error al subir CV:", err);
         if (uploadSubStatus) uploadSubStatus.textContent = 'Error al procesar';
         showAlert('error', `Error al cargar CV: ${err.message}`);
         setTimeout(() => {
           progressWrap.classList.add('hidden');
-        }, 6000);
+        }, 4000);
       }
     }
 
@@ -5358,6 +5402,8 @@
     // ─── SUPABASE REALTIME (NOTIFICACIÓN EN VIVO DE NUEVOS CVS) ───────────────
     let supabaseRealtimeClient = null;
     let realtimeCvChannel = null;
+    let isManualUploadInProgress = false;
+    let activeManualUploadHash = null;
 
     function setupSupabaseRealtime(tenantId) {
       if (!window.supabase || !CONFIG.supabaseUrl || !CONFIG.supabaseAnonKey) {
@@ -5409,8 +5455,20 @@
       if (!newCv) return;
       const fullName = `${newCv.nombre || ''} ${newCv.apellido || ''}`.trim() || 'Nuevo Candidato';
 
-      // 1. Mostrar alerta animada flotante
-      showAlert('success', `✨ ¡Nuevo CV recibido! ${fullName} se ha postulado.`);
+      const isCurrentManualUpload = isManualUploadInProgress && (!activeManualUploadHash || !newCv.file_hash || newCv.file_hash === activeManualUploadHash);
+
+      if (isCurrentManualUpload) {
+        // Si el reclutador actual está subiendo este mismo CV manualmente, actualizamos la barra visual y evitamos el toast duplicado
+        const progressBar = document.getElementById('progressBar');
+        const progressPercent = document.getElementById('progressPercent');
+        const uploadSubStatus = document.getElementById('uploadSubStatus');
+        if (progressBar) progressBar.style.width = '96%';
+        if (progressPercent) progressPercent.textContent = '96%';
+        if (uploadSubStatus) uploadSubStatus.textContent = 'Finalizando sincronización…';
+      } else {
+        // 1. Mostrar alerta animada flotante para postulaciones externas o de otros usuarios
+        showAlert('success', `✨ ¡Nuevo CV recibido! ${fullName} se ha postulado.`);
+      }
 
       // 2. Incrementar contadores en vivo
       updateCVCount();
