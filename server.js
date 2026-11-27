@@ -1065,7 +1065,7 @@ app.get('/api/users', requireAuth, requireCanViewUsers, async (req, res) => {
 
     let query = supabaseAdmin
       .from('mt_profiles')
-      .select('id, email, role, updated_at, tenant_id, mt_tenants(name)')
+      .select('id, email, role, demo_uploads_count, updated_at, tenant_id, mt_tenants(name)')
       .order('email', { ascending: true });
 
     // Jerarquía de visualización:
@@ -1105,8 +1105,8 @@ app.post('/api/users', requireAuth, requireManagerOrAdmin, async (req, res) => {
     return res.status(400).json({ error: 'Faltan campos obligatorios: email, password, role.' });
   }
 
-  if (role !== 'admin' && role !== 'usuario' && role !== 'superadmin' && role !== 'manager') {
-    return res.status(400).json({ error: 'Rol inválido. Debe ser admin, manager, usuario o superadmin.' });
+  if (role !== 'admin' && role !== 'usuario' && role !== 'superadmin' && role !== 'manager' && role !== 'demo') {
+    return res.status(400).json({ error: 'Rol inválido. Debe ser admin, manager, usuario, demo o superadmin.' });
   }
 
   // Validación de robustez de contraseña unificada
@@ -1116,6 +1116,10 @@ app.post('/api/users', requireAuth, requireManagerOrAdmin, async (req, res) => {
   }
 
   // Restricciones jerárquicas de creación según rol del creador
+  if (role === 'demo' && req.user.role !== 'superadmin') {
+    return res.status(403).json({ error: 'Solo el Superadministrador tiene autorización para crear perfiles Demo.' });
+  }
+
   if (req.user.role === 'manager') {
     if (role !== 'usuario') {
       return res.status(403).json({ error: 'Los managers solo tienen autorización para crear roles de Usuario.' });
@@ -1158,6 +1162,7 @@ app.post('/api/users', requireAuth, requireManagerOrAdmin, async (req, res) => {
         tenant_id: targetTenantId,
         email: userData.user.email,
         role: role,
+        demo_uploads_count: 0,
         updated_at: new Date().toISOString()
       });
 
@@ -1209,8 +1214,8 @@ app.delete('/api/users/:id', requireAuth, requireManagerOrAdmin, async (req, res
       if (targetProfile.tenant_id !== req.user.tenant_id) {
         return res.status(403).json({ error: 'No tenés permisos sobre usuarios de otra organización.' });
       }
-      // El admin no puede eliminar otros admins ni superadmins
-      if (targetProfile.role === 'admin' || targetProfile.role === 'superadmin') {
+      // El admin no puede eliminar otros admins, superadmins ni usuarios demo
+      if (targetProfile.role === 'admin' || targetProfile.role === 'superadmin' || targetProfile.role === 'demo') {
         return res.status(403).json({ error: 'Un administrador solo puede eliminar perfiles de Manager o Usuario de su empresa.' });
       }
     } else if (req.user.role === 'manager') {
@@ -1269,7 +1274,7 @@ const resetUserPasswordHandler = async (req, res) => {
       if (targetProfile.tenant_id !== req.user.tenant_id) {
         return res.status(403).json({ error: 'No tenés permisos sobre usuarios de otra organización.' });
       }
-      if (targetProfile.role === 'admin' || targetProfile.role === 'superadmin') {
+      if (targetProfile.role === 'admin' || targetProfile.role === 'superadmin' || targetProfile.role === 'demo') {
         return res.status(403).json({ error: 'Un administrador solo puede resetear contraseñas de Manager o Usuario de su empresa.' });
       }
     } else if (req.user.role === 'manager') {

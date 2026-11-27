@@ -4981,6 +4981,11 @@
               </div>
             </div>
             <div class="flex items-center gap-2">
+              ${targetRole === 'demo' && myRole === 'superadmin' ? `
+                <span class="px-2 py-0.5 rounded-full bg-amber-100/70 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 text-[10px] font-bold" title="Cargas de prueba utilizadas">
+                  ${u.demo_uploads_count || 0}/3 CVs
+                </span>
+              ` : ''}
               ${getRoleBadgeHtml(roleUpper)}
               ${isMe ? `
                 <span class="text-[12px] text-on-surface-variant dark:text-slate-400 italic pr-2">(Tu cuenta)</span>
@@ -5062,12 +5067,17 @@
           roleSelect.appendChild(optManager);
         }
 
-        // Opción Administrador (SOLO Superadmin puede crear Administradores de Empresa)
+        // Opción Administrador y Usuario Demo (SOLO Superadmin puede crear Administradores o Demos)
         if (myRole === 'superadmin') {
           const optAdmin = document.createElement('option');
           optAdmin.value = 'admin';
           optAdmin.textContent = 'Administrador de Empresa';
           roleSelect.appendChild(optAdmin);
+
+          const optDemo = document.createElement('option');
+          optDemo.value = 'demo';
+          optDemo.textContent = 'Usuario Demo (Máx. 3 cargas IA)';
+          roleSelect.appendChild(optDemo);
         }
 
         roleSelect.value = 'usuario';
